@@ -1,40 +1,27 @@
 import { PanelPlugin } from '@grafana/data';
-import { SimpleOptions } from './types';
-import { SimplePanel } from './components/SimplePanel';
+import { RibbonOptions } from './types';
+import { RibbonPanel } from './components/SimplePanel';
 
-export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOptions((builder) => {
+export const plugin = new PanelPlugin<RibbonOptions>(RibbonPanel).setPanelOptions((builder) => {
   return builder
-    .addTextInput({
-      path: 'text',
-      name: 'Simple text option',
-      description: 'Description of panel option',
-      defaultValue: 'Default value of text input option',
+    .addBooleanSwitch({
+      path: 'showLabels',
+      name: 'Show labels',
+      defaultValue: true,
     })
     .addBooleanSwitch({
-      path: 'showSeriesCount',
-      name: 'Show series counter',
-      defaultValue: false,
+      path: 'showValues',
+      name: 'Show values',
+      defaultValue: true,
     })
-    .addRadio({
-      path: 'seriesCountSize',
-      defaultValue: 'sm',
-      name: 'Series counter size',
+    .addSliderInput({
+      path: 'gap',
+      name: 'Segment gap',
+      defaultValue: 2,
       settings: {
-        options: [
-          {
-            value: 'sm',
-            label: 'Small',
-          },
-          {
-            value: 'md',
-            label: 'Medium',
-          },
-          {
-            value: 'lg',
-            label: 'Large',
-          },
-        ],
+        min: 0,
+        max: 12,
+        step: 1,
       },
-      showIf: (config) => config.showSeriesCount,
     });
 });

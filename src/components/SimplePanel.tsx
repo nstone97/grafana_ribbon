@@ -1,39 +1,121 @@
-import React from 'react';
-import { PanelProps } from '@grafana/data';
-import { SimpleOptions } from 'types';
+import React, { useMemo } from 'react';
+import { FieldType, getFieldDisplayName, PanelProps } from '@grafana/data';
+import { RibbonOptions } from 'types';
 import { css, cx } from '@emotion/css';
 import { useStyles2, useTheme2 } from '@grafana/ui';
 import { PanelDataErrorView } from '@grafana/runtime';
 
-interface Props extends PanelProps<SimpleOptions> {}
+interface Props extends PanelProps<RibbonOptions> {}
+
+interface RibbonSegment {
+  name: string;
+  value: number;
+  displayValue: string;
+  color: string;
+}
 
 const getStyles = () => {
   return {
     wrapper: css`
       font-family: Open Sans;
       position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     `,
-    svg: css`
-      position: absolute;
-      top: 0;
-      left: 0;
+    segment: css`
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      box-sizing: border-box;
+      color: #fff;
+      overflow: hidden;
+      transition: flex-grow 150ms ease;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     `,
-    textBox: css`
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      padding: 10px;
+    label: css`
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    `,
+    value: css`
+      margin-left: 12px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     `,
   };
 };
 
-export const SimplePanel: React.FC<Props> = ({ options, data, width, height, fieldConfig, id }) => {
+export const RibbonPanel: React.FC<Props> = ({ options, data, width, height, fieldConfig, id }) => {
   const theme = useTheme2();
   const styles = useStyles2(getStyles);
 
-  if (data.series.length === 0) {
+  const segments = useMemo<RibbonSegment[]>(() => {
+    const items: RibbonSegment[] = [];
+    const names = new Map<string, number>();
+
+    data.series.forEach((frame, frameIndex) => {
+      frame.fields.forEach((field) => {
+        if (field.type !== FieldType.number) {
+          return;
+        }
+
+        const values = field.values;
+        let value: number | undefined;
+        for (let index = values.length - 1; index >= 0; index--) {
+          const candidate = values[index];
+          if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+            value = candidate;
+            break;
+          }
+        }
+
+        if (value === undefined || value === 0) {
+          return;
+        }
+
+        let name = getFieldDisplayName(field, frame, data.series);
+        if (!name || name === field.name) {
+          name = frame.name || field.name || `Series ${frameIndex + 1}`;
+        }
+        const count = (names.get(name) ?? 0) + 1;
+        names.set(name, count);
+        if (count > 1) {
+          name = `${name} (${count})`;
+        }
+
+        const displayValue = field.display ? field.display(value).text : String(value);
+        items.push({
+          name,
+          value,
+          displayValue,
+          color:
+            field.config.color?.fixedColor
+              ? theme.visualization.getColorByName(field.config.color.fixedColor)
+              : '',
+        });
+      });
+    });
+
+    items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    items.forEach((item, index) => {
+      if (!item.color) {
+        item.color = theme.visualization.palette[index % theme.visualization.palette.length];
+      }
+    });
+
+    return items;
+  }, [data.series, theme]);
+
+  if (segments.length === 0) {
     return <PanelDataErrorView fieldConfig={fieldConfig} panelId={id} data={data} needsStringField />;
   }
+
+  const gap = options.gap ?? 2;
 
   return (
     <div
@@ -42,28 +124,26 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height, fie
         css`
           width: ${width}px;
           height: ${height}px;
+          gap: ${gap}px;
         `
       )}
     >
-      <svg
-        className={styles.svg}
-        width={width}
-        height={height}
-        xmlns="http://www.w3.org/2000/svg"
-        xmlnsXlink="http://www.w3.org/1999/xlink"
-        viewBox={`-${width / 2} -${height / 2} ${width} ${height}`}
-      >
-        <g>
-          <circle data-testid="simple-panel-circle" style={{ fill: theme.colors.primary.main }} r={100} />
-        </g>
-      </svg>
-
-      <div className={styles.textBox}>
-        {options.showSeriesCount && (
-          <div data-testid="simple-panel-series-counter">Number of series: {data.series.length}</div>
-        )}
-        <div>Text option value: {options.text}</div>
-      </div>
+      {segments.map((segment) => (
+        <div
+          key={segment.name}
+          className={styles.segment}
+          data-testid="ribbon-panel-segment"
+          title={`${segment.name}: ${segment.displayValue}`}
+          style={{
+            flexGrow: Math.abs(segment.value),
+            flexBasis: 0,
+            backgroundColor: segment.color,
+          }}
+        >
+          {(options.showLabels ?? true) && <span className={styles.label}>{segment.name}</span>}
+          {(options.showValues ?? true) && <span className={styles.value}>{segment.displayValue}</span>}
+        </div>
+      ))}
     </div>
   );
 };
