@@ -20,6 +20,8 @@ Start Grafana with:
 docker compose up --build
 ```
 
+Then open the **Ports** panel in VS Code and forward port `3000`, or use **Open in Browser** on the forwarded port. Grafana is available at `http://localhost:3000` once port `3000` is forwarded.
+
 ### Frontend
 
 1. Install dependencies
