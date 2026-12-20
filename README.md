@@ -10,6 +10,16 @@ Use panel plugins when you want to do things like visualize data returned by dat
 
 ## Getting started
 
+### VictoriaMetrics datasource
+
+The Docker Compose override installs the official `victoriametrics-metrics-datasource` plugin and provisions a data source named `VictoriaMetrics` at `http://172.30.1.11:8428`.
+
+Start Grafana with:
+
+```bash
+docker compose up --build
+```
+
 ### Frontend
 
 1. Install dependencies

@@ -5,3 +5,13 @@ datasources:
     type: testdata
     uid: trlxrdZVk
     isDefault: true
+
+  - name: VictoriaMetrics
+    type: victoriametrics-metrics-datasource
+    uid: victoriametrics
+    url: http://172.30.1.11:8428
+    access: proxy
+    isDefault: false
+    editable: true
+    jsonData:
+      httpMethod: POST
